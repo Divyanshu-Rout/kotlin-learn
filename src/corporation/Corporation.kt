@@ -1,10 +1,8 @@
 package corporation
 
-import java.io.File
-
 fun main() {
 
-    val file = File("Employee date")
+    val workerRepository = WorkerRepository()
 
     while (true) {
         val operationTypes = EmployeeOperationType.entries
@@ -22,21 +20,39 @@ fun main() {
 
         when (operationType) {
             EmployeeOperationType.EXIT -> break
-            EmployeeOperationType.HIRE_A_EMPLOYEE -> hireEmployee(file)
-            EmployeeOperationType.FIRE_A_EMPLOYEE -> fireEmployee(file)
-            EmployeeOperationType.SHOW_ALL_EMPLOYEE -> showAllEmployees(file)
+            EmployeeOperationType.HIRE_A_EMPLOYEE -> hireEmployee(workerRepository)
+            EmployeeOperationType.FIRE_A_EMPLOYEE -> fireEmployee(workerRepository)
+            EmployeeOperationType.SHOW_ALL_EMPLOYEE -> showAllEmployees(workerRepository)
+            EmployeeOperationType.CHANGE_SALARY -> changeSalary(workerRepository)
         }
     }
 
 }
 
-fun hireEmployee(file: File) {
+private fun changeSalary(workerRepository: WorkerRepository) {
+    val employees = workerRepository.loadData()
+    println("Enter employee ID to change salary: ")
+    val employeeId = readLine()!!.toInt()
+    println("Enter new salary: ")
+    val salary = readLine()!!.toInt()
+    workerRepository.emptyFile()
+    for (employee in employees) {
+        if (employeeId == employee.employeeId) {
+            employee.setSalary(salary)
+        }
+        workerRepository.saveToFile(employee)
+    }
+}
+
+fun hireEmployee(workerRepository: WorkerRepository) {
     print("Enter employee ID: ")
     val employeeId = readLine()!!.toInt()
     print("Enter employee name: ")
     val name = readLine()!!
     print("Enter employee age: ")
     val age = readLine()!!.toInt()
+    print("Enter employee salary: ")
+    val salary = readLine()!!.toInt()
     val employeeTypes = EmployeeType.entries
     print("Enter employee type code: ")
     for ((index, value) in employeeTypes.withIndex()) {
@@ -51,71 +67,34 @@ fun hireEmployee(file: File) {
     val employeeType = EmployeeType.entries[code]
     val employee = when (employeeType) {
         EmployeeType.DIRECTOR -> {
-            Director(employeeId = employeeId, name = name, age = age)
+            Director(employeeId = employeeId, name = name, age = age, salary)
         }
 
         EmployeeType.ASSISTANT -> {
-            Assistant(employeeId = employeeId, name = name, age = age)
+            Assistant(employeeId = employeeId, name = name, age = age, salary)
         }
     }
-
-    saveToFile(file, employee)
+    workerRepository.saveToFile(employee)
 }
 
-fun saveToFile(file: File, employee: Worker) {
-    file.appendText("${employee.employeeId}%${employee.name}%${employee.age}%")
-    when (employee) {
-        is Assistant -> file.appendText("${EmployeeType.ASSISTANT}\n")
-        is Director -> file.appendText("${EmployeeType.DIRECTOR}\n")
-    }
-}
 
-fun fireEmployee(file: File) {
-    val employees = loadData(file)
+fun fireEmployee(workerRepository: WorkerRepository) {
+    val employees = workerRepository.loadData()
     print("Enter employee ID to fire: ")
     val employeeId = readLine()!!.toInt()
     val updatedEmployees = employees.filterNot { it.employeeId == employeeId }
-    file.writeText("")
+    workerRepository.emptyFile()
     for (employee in updatedEmployees) {
-        saveToFile(file, employee)
+        workerRepository.saveToFile(employee)
     }
 }
 
-fun showAllEmployees(file: File) {
-    val employees = loadData(file)
+fun showAllEmployees(workerRepository: WorkerRepository) {
+    val employees = workerRepository.loadData()
     if (employees.isEmpty()) {
         println("No employees found")
     }
     for (employee in employees) {
         employee.printInfo()
     }
-}
-
-fun loadData(file: File): MutableList<Worker> {
-    val employeesList = mutableListOf<Worker>()
-    val content = file.readText().trim()
-    if (content.isEmpty()) {
-        return employeesList
-    }
-    val employees = content.split("\n")
-
-    for (employee in employees) {
-        val properties = employee.split("%")
-        val employeeId = properties[0].toInt()
-        val name = properties[1]
-        val age = properties[2].toInt()
-        val type = properties.last()
-        val employeeType = EmployeeType.valueOf(type)
-        val worker = when (employeeType) {
-            EmployeeType.ASSISTANT -> {
-                Assistant(employeeId = employeeId, name = name, age = age)
-            }
-
-            EmployeeType.DIRECTOR -> {
-                Director(employeeId = employeeId, name = name, age = age)
-            }
-        }
-        employeesList.add(worker)
-    }
-    return employeesList
 }

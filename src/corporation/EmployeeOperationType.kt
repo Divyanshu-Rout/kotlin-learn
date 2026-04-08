@@ -5,4 +5,5 @@ enum class EmployeeOperationType(val title: String) {
     HIRE_A_EMPLOYEE("Hire A Employee"),
     FIRE_A_EMPLOYEE("FIRE A Employee"),
     SHOW_ALL_EMPLOYEE("Show all Employee"),
+    CHANGE_SALARY("Change salary"),
 }
